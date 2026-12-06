@@ -2,6 +2,7 @@ import { type CSSProperties, type FormEvent, useEffect, useMemo, useState } from
 import { BadgeCheck, CircleDot, Code2, Github, Layers3, Linkedin, Menu, Moon, Send, Sparkles, Sun, X } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 import { approach, projects, skills, type Project } from './content';
+import { heroArt } from './heroArt';
 import './styles.css';
 
 const API_URL = (import.meta as ImportMeta & { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || 'http://localhost:8787';
@@ -51,7 +52,7 @@ function App() {
     <main id="main">
       {recruiter ? <Recruiter scroll={scroll} /> : <>
         <section id="top" className="hero" style={heroStyle} onPointerMove={event => { const rect = event.currentTarget.getBoundingClientRect(); setPointer({ x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100 }); }}>
-          <img className="hero-art" src="/assets/samiksha-workbench-hero.jpg" alt="" aria-hidden="true" />
+          <img className="hero-art" src={heroArt} alt="" aria-hidden="true" />
           <div className="hero-copy"><p className="eyebrow"><CircleDot /> COMPUTER SCIENCE + DESIGN · NAGPUR, INDIA</p><p className="welcome">Hello, I’m</p><h1>Samiksha<span>.</span></h1><p className="hero-intro">I turn complex ideas into intelligent, human-centred things people can actually use.</p><div className="hero-actions"><button className="button contrast" onClick={() => scroll('work')}>See what I’m building</button><button className="text-button" onClick={() => scroll('about')}>A little more about me</button></div></div>
           <div className="portrait profile-card" aria-label="Samiksha Nimje profile card"><div className="portrait-ring"/><span className="card-kicker">CURRENTLY</span><strong>Making systems<br/>feel more human.</strong><div className="card-grid"><span>SOFTWARE</span><span>AI / ML</span><span>DATA</span><span>DESIGN</span></div><small>Nagpur, India · Class of 2027</small></div>
           <div className="hero-note one"><Sparkles /> Ideas deserve a point of view.</div><div className="hero-note two"><Code2 /> Building across software, AI & data.</div>
