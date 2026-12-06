@@ -1,38 +1,76 @@
-import { type CSSProperties, type FormEvent, useEffect, useState } from 'react';
-import { ArrowUpRight, Check, Code2, Github, Linkedin, Menu, Moon, Send, Sparkles, Sun, X } from 'lucide-react';
+import { type CSSProperties, type FormEvent, useEffect, useMemo, useState } from 'react';
+import { BadgeCheck, CircleDot, Code2, Github, Layers3, Linkedin, Menu, Moon, Send, Sparkles, Sun, X } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
-import { projects, journey, skills } from './content';
+import { approach, projects, skills, type Project } from './content';
 import './styles.css';
 
 const API_URL = (import.meta as ImportMeta & { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || 'http://localhost:8787';
+type Filter = 'All' | Project['category'];
+
+function ProjectGlyph({ project }: { project: Project }) {
+  if (project.visual === 'ecg') return <div className="glyph ecg-glyph" aria-hidden="true"><svg viewBox="0 0 300 160"><path d="M0 88h48l16-36 24 77 28-98 25 57h45l15-24 18 24h81"/></svg><span>LIVE SIGNAL</span></div>;
+  if (project.visual === 'waste') return <div className="glyph waste-glyph" aria-hidden="true"><i/><i/><i/><b>↺</b></div>;
+  if (project.visual === 'serena') return <div className="glyph serena-glyph" aria-hidden="true"><span/><span/><span/><b>◌</b></div>;
+  return <div className="glyph portfolio-glyph" aria-hidden="true"><span>×</span><span>+</span><span>÷</span><b>360</b></div>;
+}
 
 function App() {
-  const [theme, setTheme] = useState<'light'|'dark'>('dark');
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [menu, setMenu] = useState(false);
   const [recruiter, setRecruiter] = useState(false);
-  const [activeProject, setActiveProject] = useState<number | null>(null);
+  const [filter, setFilter] = useState<Filter>('All');
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const [activeSkill, setActiveSkill] = useState<string | null>(null);
+  const [activeStep, setActiveStep] = useState(0);
   const [status, setStatus] = useState('');
+  const [pointer, setPointer] = useState({ x: 62, y: 38 });
+  const visibleProjects = useMemo(() => projects.filter(project => (filter === 'All' ? true : project.category === filter)), [filter]);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
-  const scroll = (id:string) => { document.getElementById(id)?.scrollIntoView({behavior:'smooth'}); setMenu(false); };
+  const scroll = (id: string) => { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); setMenu(false); };
+  const heroStyle = { '--pointer-x': `${pointer.x}%`, '--pointer-y': `${pointer.y}%` } as CSSProperties;
   async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setStatus('Sending…'); const form = new FormData(e.currentTarget);
-    try { const r = await fetch(`${API_URL}/api/contact`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.fromEntries(form))}); const d = await r.json(); if (!r.ok) throw Error(d.error); setStatus('Message sent — thank you.'); e.currentTarget.reset(); }
-    catch { setStatus('Contact delivery is not configured yet. Please connect via LinkedIn.'); }
+    e.preventDefault(); setStatus('Sending your note…'); const form = new FormData(e.currentTarget);
+    try {
+      const response = await fetch(`${API_URL}/api/contact`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(form)) });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error); setStatus('Message sent — thank you.'); e.currentTarget.reset();
+    } catch { setStatus('Direct message delivery is being connected. Please use LinkedIn for now.'); }
   }
   return <>
     <a className="skip" href="#main">Skip to content</a>
-    <header><button className="brand" onClick={()=>scroll('top')} aria-label="Back to top">S<span>•</span>N</button><nav className={menu?'open':''} aria-label="Primary navigation">{[['work','Work'],['journey','Journey'],['about','About'],['contact','Contact']].map(([id,label])=><button key={id} onClick={()=>scroll(id)}>{label}</button>)}</nav><div className="header-actions"><button className="quiet" onClick={()=>setRecruiter(!recruiter)} aria-pressed={recruiter}>{recruiter?'Explore mode':'Recruiter mode'}</button><button className="icon" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle colour theme">{theme==='dark'?<Sun/>:<Moon/>}</button><button className="icon mobile" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button></div></header>
-    <main id="main"><section id="top" className="hero"><div className="eyebrow"><i/> Open to engineering opportunities</div><p className="kicker">SAMIKSHA NIMJE <span>—</span> CREATIVE ENGINEER</p><h1>Engineering<br/><em>with intent.</em></h1><p className="intro">I’m a Computer Science and Design student building intelligent systems and digital experiences that feel considered, useful and human.</p><div className="hero-actions"><button className="button primary" onClick={()=>scroll('work')}>Explore selected work <ArrowUpRight/></button><a className="button" href="https://www.linkedin.com/in/samiksha-nimje/" target="_blank" rel="noreferrer">Connect on LinkedIn <Linkedin/></a></div><div className="orbit" aria-hidden="true"><span>AI / ML</span><span>FULL STACK</span><span>DATA</span><b>SN</b></div></section>
-    {recruiter ? <Recruiter scroll={scroll}/> : <>
-      <section id="about" className="section about"><p className="label">01 / HELLO</p><div><h2>A curious builder<br/>with a systems mind.</h2><p>I’m based in Nagpur, Maharashtra and pursuing a B.Tech in Computer Science and Design at YCCE (graduating 2027). I’m drawn to the space where thoughtful design meets robust engineering.</p><div className="skill-cloud">{skills.map((s,i)=><span key={s} style={{'--i':i} as CSSProperties}>{s}</span>)}</div></div><aside className="identity"><div className="identity-top">SAMIKSHA.N <Sparkles size={18}/></div><div className="identity-main"><span>CS + DESIGN</span><strong>2027</strong><span>NAGPUR, IN</span></div><p>Move through ideas with clarity.</p></aside></section>
-      <section id="work" className="section work"><p className="label">02 / SELECTED WORK</p><div className="section-head"><h2>Projects, not<br/><em>just promises.</em></h2><p>Open a project to see the verified information currently available. Detailed case studies, source links and outcomes will be added when provided.</p></div><div className="projects">{projects.map((p,i)=><button className={'project p'+i} key={p.title} onClick={()=>setActiveProject(i)}><span>{String(i+1).padStart(2,'0')} / {p.domain}</span><h3>{p.title}</h3>{p.subtitle&&<p>{p.subtitle}</p>}<i><ArrowUpRight/></i></button>)}</div></section>
-      <section id="journey" className="section journey"><p className="label">03 / THE PATH SO FAR</p><h2>Learning in public.<br/><em>Building with purpose.</em></h2><div className="timeline">{journey.map(([time,role,place])=><article key={role}><time>{time}</time><div><h3>{role}</h3><p>{place}</p></div><span/></article>)}</div></section>
-    </>}
-    <section id="contact" className="contact"><p className="label">04 / START A CONVERSATION</p><h2>Let’s make<br/><em>something matter.</em></h2><form onSubmit={submit}><label>Name<input required name="name" autoComplete="name"/></label><label>Email<input required type="email" name="email" autoComplete="email"/></label><label>Company <small>(optional)</small><input name="company" autoComplete="organization"/></label><label>Message<textarea required name="message" rows={4}/></label><button className="button primary" type="submit">Send a message <Send/></button><p className="form-status" aria-live="polite">{status}</p></form><div className="socials"><a href="https://github.com/samikshanimje" target="_blank" rel="noreferrer"><Github/> GitHub</a><a href="https://www.linkedin.com/in/samiksha-nimje/" target="_blank" rel="noreferrer"><Linkedin/> LinkedIn</a></div></section></main>
-    <footer><span>© {new Date().getFullYear()} Samiksha Nimje</span><span>Designed for clarity & curiosity</span></footer>
-    {activeProject !== null && <dialog open aria-modal="true" aria-labelledby="project-title"><button className="dialog-close" onClick={()=>setActiveProject(null)} aria-label="Close project"><X/></button><p className="label">PROJECT / {String(activeProject+1).padStart(2,'0')}</p><h2 id="project-title">{projects[activeProject].title}</h2>{projects[activeProject].subtitle&&<p>{projects[activeProject].subtitle}</p>}<div className="notice"><Check/> <p>This portfolio intentionally only presents verified information. Add the project’s role, stack, architecture, repository, demo, screenshots and measured outcomes to publish a complete case study.</p></div></dialog>}
+    <header>
+      <button className="wordmark" onClick={() => scroll('top')} aria-label="Back to top"><strong>Samiksha</strong><span>Nimje</span></button>
+      <nav className={menu ? 'open' : ''} aria-label="Primary navigation">
+        {[['work', 'Work'], ['about', 'About'], ['path', 'Path'], ['contact', 'Contact']].map(([id, label]) => <button key={id} onClick={() => scroll(id)}>{label}</button>)}
+      </nav>
+      <div className="header-actions">
+        <button className="mode" onClick={() => setRecruiter(!recruiter)} aria-pressed={recruiter}>{recruiter ? 'Explore view' : 'Recruiter view'}</button>
+        <button className="icon" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle colour theme">{theme === 'dark' ? <Sun /> : <Moon />}</button>
+        <button className="icon mobile" onClick={() => setMenu(!menu)} aria-label="Toggle menu">{menu ? <X /> : <Menu />}</button>
+      </div>
+    </header>
+    <main id="main">
+      {recruiter ? <Recruiter scroll={scroll} /> : <>
+        <section id="top" className="hero" style={heroStyle} onPointerMove={event => { const rect = event.currentTarget.getBoundingClientRect(); setPointer({ x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100 }); }}>
+          <img className="hero-art" src="/assets/samiksha-workbench-hero.jpg" alt="" aria-hidden="true" />
+          <div className="hero-copy"><p className="eyebrow"><CircleDot /> COMPUTER SCIENCE + DESIGN · NAGPUR, INDIA</p><p className="welcome">Hello, I’m</p><h1>Samiksha<span>.</span></h1><p className="hero-intro">I turn complex ideas into intelligent, human-centred things people can actually use.</p><div className="hero-actions"><button className="button contrast" onClick={() => scroll('work')}>See what I’m building</button><button className="text-button" onClick={() => scroll('about')}>A little more about me</button></div></div>
+          <div className="portrait profile-card" aria-label="Samiksha Nimje profile card"><div className="portrait-ring"/><span className="card-kicker">CURRENTLY</span><strong>Making systems<br/>feel more human.</strong><div className="card-grid"><span>SOFTWARE</span><span>AI / ML</span><span>DATA</span><span>DESIGN</span></div><small>Nagpur, India · Class of 2027</small></div>
+          <div className="hero-note one"><Sparkles /> Ideas deserve a point of view.</div><div className="hero-note two"><Code2 /> Building across software, AI & data.</div>
+        </section>
+        <section id="about" className="about section"><div className="section-label"><span>01</span> A LITTLE ABOUT ME</div><div className="about-layout"><div><h2>I like the moment a messy idea becomes <em>clear.</em></h2><p className="lead">I’m a Computer Science and Design student at YCCE, graduating in 2027 with a CGPA of 8.62. I care about the engineering underneath an experience—and the feeling it leaves with the person using it.</p><div className="mini-facts"><span><BadgeCheck /> B.Tech · CS & Design</span><span><BadgeCheck /> AI / ML · Full stack · Data</span></div></div><div className="about-photo about-card"><span>THE THROUGHLINE</span><strong>Understand<br/>the person.<br/><em>Build the system.</em></strong><p>Not interested in building for the sake of it. Interested in building things that <em>click.</em></p></div></div></section>
+        <section id="work" className="work section"><div className="work-top"><div><div className="section-label"><span>02</span> SELECTED WORK</div><h2>Four worlds I’ve been <em>building in.</em></h2></div><p className="work-intro">Tap a project to open its story. Every detail below comes from the project source—not a made-up portfolio summary.</p></div><div className="filters" aria-label="Filter projects">{(['All', 'AI / ML', 'Full stack', 'AI + IoT'] as Filter[]).map(item => <button key={item} className={filter === item ? 'selected' : ''} onClick={() => setFilter(item)}>{item}</button>)}</div><div className="project-stage">{visibleProjects.map((project, index) => <article className={`project-card ${project.id}`} key={project.id} style={{ '--accent': project.accent, '--delay': `${index * 80}ms` } as CSSProperties}><ProjectGlyph project={project} /><div className="project-card-copy"><p className="project-type">{project.category}</p><h3>{project.title}</h3><p>{project.description}</p><div className="project-card-foot"><span>{project.eyebrow}</span><button onClick={() => setActiveProject(project)} aria-label={`Open ${project.title} story`}>Open story</button></div></div></article>)}</div></section>
+        <section className="craft section"><div className="section-label"><span>03</span> MY WORKBENCH</div><div className="craft-grid"><div><h2>Tools matter. Context matters <em>more.</em></h2><p>I choose technology for the problem in front of me, then make sure the experience still makes sense to a real person.</p><div className="skill-list">{skills.map(skill => <button className={activeSkill === skill.name ? 'active' : ''} key={skill.name} onClick={() => setActiveSkill(activeSkill === skill.name ? null : skill.name)}>{skill.name}<span>{skill.projects.length}</span></button>)}</div></div><aside className="skill-magnet"><Layers3 /><p>{activeSkill ? `Projects where ${activeSkill} shows up` : 'Pick a skill to see where it connects.'}</p><div>{(activeSkill ? projects.filter(project => skills.find(skill => skill.name === activeSkill)?.projects.includes(project.id)) : projects).map(project => <button key={project.id} onClick={() => setActiveProject(project)}>{project.title}</button>)}</div></aside></div></section>
+        <section id="path" className="path section"><div className="section-label"><span>04</span> HOW I LIKE TO WORK</div><div className="path-layout"><h2>Thoughtful work has a <em>rhythm.</em></h2><div className="steps">{approach.map(([number, title, copy], index) => <button key={number} className={activeStep === index ? 'current' : ''} onClick={() => setActiveStep(index)}><span>{number}</span><strong>{title}</strong><p>{copy}</p></button>)}</div></div></section>
+      </>}
+      <section id="contact" className="contact"><div><div className="section-label"><span>05</span> LET’S TALK</div><h2>Have a thoughtful problem?<br/><em>I’m listening.</em></h2><p>Whether it’s an internship, a project, or simply an interesting idea—I’d love to hear it.</p><div className="socials"><a href="https://github.com/samikshanimje" target="_blank" rel="noreferrer"><Github /> GitHub</a><a href="https://www.linkedin.com/in/samiksha-nimje/" target="_blank" rel="noreferrer"><Linkedin /> LinkedIn</a></div></div><form onSubmit={submit}><label>Name<input required name="name" autoComplete="name"/></label><label>Email<input required type="email" name="email" autoComplete="email"/></label><label>Company <small>(optional)</small><input name="company" autoComplete="organization"/></label><label>What’s on your mind?<textarea required name="message" rows={4}/></label><button className="button contrast" type="submit">Send a note <Send /></button><p className="form-status" aria-live="polite">{status}</p></form></section>
+    </main>
+    <footer><span>Designed with curiosity, built with care.</span><button onClick={() => scroll('top')}>Back to top</button><span>© {new Date().getFullYear()} Samiksha Nimje</span></footer>
+    {activeProject && <dialog open aria-modal="true" aria-labelledby="project-title"><button className="dialog-close" onClick={() => setActiveProject(null)} aria-label="Close project story"><X /></button><div className="dialog-visual" style={{ '--accent': activeProject.accent } as CSSProperties}><ProjectGlyph project={activeProject} /></div><div className="dialog-copy"><p className="project-type">{activeProject.category} · PROJECT STORY</p><h2 id="project-title">{activeProject.title}</h2><p className="dialog-lead">{activeProject.story}</p>{activeProject.fact && <p className="project-fact"><BadgeCheck /> {activeProject.fact}</p>}<div className="stack">{activeProject.stack.map(technology => <span key={technology}>{technology}</span>)}</div><a className="button contrast" href={activeProject.repo} target="_blank" rel="noreferrer"><Github /> Explore the source</a></div></dialog>}
   </>;
 }
-function Recruiter({scroll}:{scroll:(x:string)=>void}) { return <section className="recruiter"><p className="label">RECRUITER MODE / A QUICK READ</p><h2>Samiksha Nimje</h2><p>Computer Science and Design student focused on Software Engineering, Full Stack Development, AI/ML and Data Engineering.</p><div className="recruit-grid"><article><b>Education</b><p>B.Tech, Computer Science & Design · YCCE</p><p>2027 · CGPA 8.62</p></article><article><b>Experience</b><p>Data Analyst Intern · Alexler Infotech</p><p>Java Programming Intern · VaultofCodes</p></article><article><b>Leadership</b><p>Database Manager · CodeWare Coding Club</p><p>Google Cloud Facilitator</p></article></div><button className="button primary" onClick={()=>scroll('contact')}>Start a conversation <ArrowUpRight/></button></section> }
+
+function Recruiter({ scroll }: { scroll: (id: string) => void }) {
+  return <section className="recruiter"><p className="eyebrow"><BadgeCheck /> RECRUITER VIEW · THE QUICK READ</p><div className="recruiter-hero"><div className="recruiter-stamp">SAMIKSHA<br/>NIMJE</div><div><h1>Samiksha<br/><em>Nimje</em></h1><p>Computer Science and Design student building at the intersection of full-stack development, AI / ML and data.</p></div></div><div className="recruiter-grid"><article><b>Education</b><p>B.Tech, Computer Science & Design<br/>YCCE · 2027 · CGPA 8.62</p></article><article><b>Experience</b><p>Data Analyst Intern · Alexler Infotech<br/>Java Programming Intern · VaultofCodes</p></article><article><b>Leadership</b><p>Database Manager · CodeWare Coding Club<br/>Google Cloud Facilitator</p></article><article><b>Featured work</b><p>NiveshCore360 · Serena<br/>Smart Waste · Smart ECG</p></article></div><button className="button contrast" onClick={() => scroll('contact')}>Start a conversation</button></section>;
+}
+
 createRoot(document.getElementById('root')!).render(<App/>);
 export default App;
