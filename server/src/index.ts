@@ -1,0 +1,13 @@
+import 'dotenv/config';
+import cors from 'cors';
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
+import { z } from 'zod';
+const app=express(); const port=Number(process.env.PORT||8787);
+const allowedOrigins=(process.env.ALLOWED_ORIGINS||'http://localhost:5173').split(',').map(x=>x.trim());
+app.use(helmet()); app.use(express.json({limit:'20kb'})); app.use(cors({origin:(origin,cb)=>!origin||allowedOrigins.includes(origin)?cb(null,true):cb(new Error('Origin not allowed'))}));
+app.get('/api/health',(_req,res)=>res.json({status:'ok'}));
+const contact=z.object({name:z.string().trim().min(2).max(100),email:z.string().trim().email().max(254),company:z.string().trim().max(100).optional().default(''),message:z.string().trim().min(10).max(3000),subject:z.string().trim().max(160).optional().default('')});
+app.post('/api/contact',rateLimit({windowMs:15*60*1000,max:5,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{const parsed=contact.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Please check the form details and try again.'});if(!process.env.CONTACT_WEBHOOK_URL)return res.status(503).json({error:'Contact delivery is not configured.'});try{const result=await fetch(process.env.CONTACT_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...parsed.data,source:'portfolio'})});if(!result.ok)throw new Error('Delivery rejected');return res.status(202).json({ok:true});}catch{return res.status(502).json({error:'Unable to deliver your message right now.'});}});
+app.use((_req,res)=>res.status(404).json({error:'Not found'})); app.listen(port,()=>console.log(`Portfolio API listening on ${port}`));
