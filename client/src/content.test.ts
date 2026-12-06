@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { journey, projects, skills } from './content';
+import { projects, skills } from './content';
 
 describe('portfolio content', () => {
   it('keeps the four verified project titles available', () => {
     expect(projects).toHaveLength(4);
     expect(projects.map(project => project.title)).toContain('Serena');
   });
-  it('keeps recruiter essentials visible', () => {
-    expect(journey.some(item => item[1].includes('B.Tech'))).toBe(true);
-    expect(skills).toContain('Full-stack development');
+  it('connects verified technology to project stories', () => {
+    expect(projects.find(project => project.id === 'nivesh')?.stack).toContain('Spring Boot');
+    expect(skills.map(skill => skill.name)).toContain('React + TypeScript');
   });
 });
