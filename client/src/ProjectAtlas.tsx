@@ -163,11 +163,11 @@ export function ProjectAtlas({ activeId, onSelect }: { activeId: CaseId; onSelec
   };
 
   return <section id="work" className="at-section" aria-labelledby="at-title" onKeyDown={onKeyDown} style={{ '--wa': active.accent } as CSSProperties}>
-    <header className="at-head">
+      <div className="at-head">
       <p className="at-kicker">Project atlas</p>
       <h2 id="at-title">Four problems, taken apart.</h2>
       <p>Each project is its own small world. Start with the quick scan, then open the case file for the system, the data and the source.</p>
-    </header>
+      </div>
     <div className="at-layout">
       <div className="at-rail" role="tablist" aria-label="Choose a project" aria-orientation={stacked ? 'horizontal' : 'vertical'}>
         {cases.map((c, i) => <button key={c.id} type="button" role="tab" id={`at-tab-${c.id}`} data-world={c.id} aria-selected={c.id === activeId} aria-controls={c.id === activeId ? `at-panel-${c.id}` : undefined} tabIndex={c.id === activeId ? 0 : -1} onClick={() => choose(i)}>
@@ -191,11 +191,11 @@ export function ProjectAtlas({ activeId, onSelect }: { activeId: CaseId; onSelec
 export function TechnologyAtlas({ onJump }: { onJump: (id: CaseId) => void }) {
   const [openId, setOpenId] = useState('full');
   return <section id="atlas" className="at-section at-tech" aria-labelledby="ta-title">
-    <header className="at-head">
+      <div className="at-head">
       <p className="at-kicker">Technology atlas</p>
       <h2 id="ta-title">Every tool here traces back to something I built.</h2>
       <p>Choose a domain to see its technologies and the projects that prove them.</p>
-    </header>
+      </div>
     <div className="ta-grid" role="group" aria-label="Domains and the projects that use them">
       <div className="ta-cols" aria-hidden="true"><span />{cases.map(c => <span key={c.id}>{c.n}<small>{c.short}</small></span>)}</div>
       {atlasGroups.map(g => {
